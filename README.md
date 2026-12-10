@@ -18,25 +18,27 @@ Application web réalisée avec **Node.js / Express** et **MongoDB** : les utili
 
 | Côté | Outils |
 |---|---|
-| Serveur | Node.js, Express 4 |
-| Base de données | MongoDB, Mongoose 5 |
+| Serveur | Node.js, Express 5 |
+| Base de données | MongoDB, Mongoose 9 |
 | Authentification | Passport, passport-local, bcrypt |
 | Vues | Pug |
 | Upload | Multer |
 | Exécution | nodemon (dev), PM2 (prod) |
+| Tests | node:test, Supertest, mongodb-memory-server |
 
 ## Structure
 
 ```
 app.js              # Configuration Express
 bin/www             # Lancement des serveurs HTTP (redirection) et HTTPS
-config/             # Session, Passport, guards
+config/             # Environnement, session, Passport, guards
 controllers/        # Logique des routes (actus, auth, users)
 database/           # Connexion MongoDB et modèles Mongoose
 queries/            # Requêtes vers la base
 routes/             # Définition des routes
 views/              # Templates Pug
 public/             # CSS, JS client, images
+tests/              # Tests automatisés
 ecosystem.config.js # Configuration PM2
 ```
 
@@ -44,7 +46,7 @@ ecosystem.config.js # Configuration PM2
 
 ### Prérequis
 
-- Node.js
+- Node.js 20 ou plus
 - Une base MongoDB (locale ou Atlas)
 - Un certificat SSL (auto-signé suffit en local)
 
@@ -61,11 +63,21 @@ Le dossier `environment/` n'est pas versionné. Crée `environment/dev.js` :
 ```js
 module.exports = {
   dbUrl: "mongodb://localhost:27017/projetnodejs1",
+  sessionSecret: "une-longue-chaine-aleatoire",
   portHttp: 3000,
   portHttps: 3001,
   key: "./ssl/local.key",
   cert: "./ssl/local.crt",
 };
+```
+
+Chaque valeur peut aussi être fournie par une variable d'environnement, qui est alors prioritaire : `DB_URL`, `SESSION_SECRET`, `PORT_HTTP`, `PORT_HTTPS`, `SSL_KEY`, `SSL_CERT`.
+L'application refuse de démarrer si `dbUrl` ou `sessionSecret` manque.
+
+Pour générer un secret :
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 ### 3. Générer un certificat local
@@ -85,18 +97,23 @@ npm start
 
 Puis ouvre <https://localhost:3001> (le navigateur signalera le certificat auto-signé).
 
-> Les scripts `npm start` utilisent la syntaxe `SET NODE_ENV=...` de Windows. Sous macOS / Linux, lance plutôt `NODE_ENV=dev npx nodemon ./bin/www`.
-
-En production avec PM2 :
+En production avec PM2 (avec un fichier `environment/production.js`) :
 
 ```bash
-npx pm2 start ecosystem.config.js --env production
+npm run start:prod
 ```
 
-## Pistes d'amélioration
+### 5. Lancer les tests
 
-- Sortir le secret de session du code (variable d'environnement)
-- Passer le cookie de session en `httpOnly: true` et `secure: true`
-- Utiliser des requêtes `POST` plutôt que `GET` pour suivre / ne plus suivre
-- Mettre à jour les dépendances (Mongoose 5 → 8)
-- Ajouter des tests
+```bash
+npm test
+```
+
+Les tests démarrent une base MongoDB temporaire en mémoire : aucune base n'est nécessaire. Le premier lancement télécharge le binaire MongoDB, ce qui prend un peu de temps.
+
+## Sécurité
+
+- Secret de session hors du code (variable d'environnement ou fichier non versionné)
+- Cookie de session `httpOnly`, `secure` (HTTPS uniquement) et `SameSite=Lax`
+- Mots de passe hachés avec bcrypt
+- Actions qui modifient des données (suivre / ne plus suivre) en `POST` et réservées aux utilisateurs connectés

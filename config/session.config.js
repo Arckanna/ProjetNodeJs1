@@ -1,15 +1,18 @@
 const app = require("../app");
 const session = require("express-session");
-const MongoStore = require("connect-mongo");
+const { MongoStore } = require("connect-mongo");
 const { clientPromise } = require("../database");
+const env = require("./environment");
 
 app.use(
   session({
-    secret: "je suis un secret",
+    secret: env.sessionSecret,
     resave: false,
     saveUninitialized: false,
     cookie: {
-      httpOnly: false,
+      httpOnly: true,
+      secure: env.cookieSecure,
+      sameSite: "lax",
       maxAge: 1000 * 60 * 60 * 24 * 14,
     },
     store: MongoStore.create({

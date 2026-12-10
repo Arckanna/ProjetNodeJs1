@@ -3,7 +3,7 @@ const url = require("url");
 const https = require("https");
 const http = require("http");
 const app = require("../app");
-const env = require(`../environment/${process.env.NODE_ENV}`);
+const env = require("../config/environment");
 
 const httpServer = http
   .createServer((req, res) => {

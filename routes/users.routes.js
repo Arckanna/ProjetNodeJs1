@@ -11,8 +11,8 @@ const {
 } = require("../controllers/users.controller");
 
 router.get("/", userList);
-router.get("/follow/:userId", followUser);
-router.get("/unfollow/:userId", unFollowUser);
+router.post("/follow/:userId", ensureAuthenticated, followUser);
+router.post("/unfollow/:userId", ensureAuthenticated, unFollowUser);
 router.get("/:username", userProfile);
 router.get("/signup/form", signupForm);
 router.post("/signup", signup);

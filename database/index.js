@@ -1,10 +1,7 @@
 const mongoose = require("mongoose");
-const env = require(`../environment/${process.env.NODE_ENV}`);
+const env = require("../config/environment");
 
-exports.clientPromise = mongoose
-  .connect(env.dbUrl, {
-    useNewUrlParser: true,
-    useCreateIndex: true,
-    useUnifiedTopology: true,
-  })
-  .catch((err) => console.log(err));
+exports.clientPromise = mongoose.connect(env.dbUrl).catch((err) => {
+  console.log(err);
+  throw err;
+});
