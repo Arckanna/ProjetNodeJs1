@@ -28,10 +28,21 @@ exports.findUserPerUsername = (username) => {
   return User.findOne({ username }).exec();
 };
 
-exports.searchUsersPerUsername = (search) => {
-  const regExp = `^${search}`;
-  const reg = new RegExp(regExp);
-  return User.find({ username: { $regex: reg } }).exec();
+const SEARCH_MAX_LENGTH = 50;
+const SEARCH_MAX_RESULTS = 10;
+
+// Échappe les caractères spéciaux pour que le texte soit cherché tel quel,
+// et non interprété comme une expression régulière.
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+exports.searchUsersPerUsername = async (search) => {
+  if (typeof search !== "string") return [];
+  const text = search.trim().slice(0, SEARCH_MAX_LENGTH);
+  if (!text) return [];
+  return User.find({ username: { $regex: `^${escapeRegExp(text)}` } })
+    .select("username avatar")
+    .limit(SEARCH_MAX_RESULTS)
+    .exec();
 };
 
 exports.addUserIdToCurrentUserFollowing = (currentUser, userId) => {

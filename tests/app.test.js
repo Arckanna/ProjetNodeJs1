@@ -141,6 +141,51 @@ describe("suivre / ne plus suivre", () => {
   });
 });
 
+describe("recherche d'utilisateurs", () => {
+  const search = (text) =>
+    request(app).get("/users").query(text === undefined ? {} : { search: text });
+
+  test("trouve les utilisateurs par début de nom", async () => {
+    await signup("alice");
+    await signup("albert");
+    await signup("bob");
+    const res = await search("al");
+    assert.equal(res.status, 200);
+    assert.match(res.text, /alice/);
+    assert.match(res.text, /albert/);
+    assert.doesNotMatch(res.text, /bob/);
+  });
+
+  test("les caractères spéciaux sont cherchés tels quels", async () => {
+    await signup("alice");
+    for (const text of [".*", "a.", "(", "[", "\\"]) {
+      const res = await search(text);
+      assert.equal(res.status, 200, `recherche "${text}"`);
+      assert.match(res.text, /Aucun utilisateur trouvé/, `recherche "${text}"`);
+    }
+  });
+
+  test("un motif piège ne bloque pas le serveur", async () => {
+    await signup("a".repeat(30));
+    const start = Date.now();
+    const res = await search("(a+)+$");
+    assert.equal(res.status, 200);
+    assert.ok(Date.now() - start < 1000);
+  });
+
+  test("une recherche vide ou multiple ne renvoie personne", async () => {
+    await signup("alice");
+    for (const res of [
+      await search(undefined),
+      await search("   "),
+      await request(app).get("/users?search=a&search=b"),
+    ]) {
+      assert.equal(res.status, 200);
+      assert.match(res.text, /Aucun utilisateur trouvé/);
+    }
+  });
+});
+
 describe("configuration", () => {
   // Recharge config/environment.js avec des variables d'environnement modifiées.
   function loadEnvironmentWith(overrides) {
